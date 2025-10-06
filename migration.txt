@@ -1,0 +1,60 @@
+
+2. recreate database
+psql -U postgres -h pgm-d9j71d7sb58kj842.pgsql.ap-southeast-5.rds.aliyuncs.com
+drop database antares_ancs;
+create database antares_ancs;
+
+3. send dump
+scp dump-ancs_db.sql.gz root@postgresql-1-c1-shared-ins:/var/lib/postgresql/dmp
+
+
+## Restore 
+gunzip -c /var/lib/postgresql/dmp/dump-ancs_db.sql.gz | psql -U postgres -d antares_ancs -h pgm-d9j71d7sb58kj842.pgsql.ap-southeast-5.rds.aliyuncs.com
+
+## Reinit DB
+
+psql -U postgres -h pgm-d9j71d7sb58kj842.pgsql.ap-southeast-5.rds.aliyuncs.com
+\c antares_ancs;
+ALTER SCHEMA public RENAME TO antares_user_ancs_owner;
+ALTER DATABASE antares_ancs SET search_path TO antares_user_ancs_owner, public;
+GRANT CONNECT ON DATABASE antares_ancs TO antares_user_ancs_owner;
+revoke all on database antares_ancs from public;
+revoke create on schema antares_user_ancs_owner from public;
+CREATE ROLE r_rw_antares_ancs;
+GRANT CONNECT ON DATABASE antares_ancs TO r_rw_antares_ancs;
+GRANT USAGE ON SCHEMA antares_user_ancs_owner TO r_rw_antares_ancs;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA antares_user_ancs_owner TO r_rw_antares_ancs;
+ALTER DEFAULT PRIVILEGES FOR ROLE antares_user_ancs_owner GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO r_rw_antares_ancs;
+GRANT USAGE ON ALL SEQUENCES IN SCHEMA antares_user_ancs_owner TO r_rw_antares_ancs;
+ALTER DEFAULT PRIVILEGES FOR ROLE antares_user_ancs_owner GRANT USAGE, SELECT ON SEQUENCES TO r_rw_antares_ancs;
+ALTER DEFAULT PRIVILEGES FOR ROLE antares_user_ancs_owner GRANT EXECUTE ON FUNCTIONS TO r_rw_antares_ancs;
+CREATE ROLE r_rc_antares_ancs;
+GRANT CONNECT ON DATABASE antares_ancs TO r_rc_antares_ancs;
+GRANT USAGE, CREATE ON SCHEMA antares_user_ancs_owner TO r_rc_antares_ancs;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA antares_user_ancs_owner TO r_rc_antares_ancs;
+GRANT USAGE ON ALL SEQUENCES IN SCHEMA antares_user_ancs_owner TO r_rc_antares_ancs;
+GRANT TEMPORARY ON DATABASE antares_ancs TO r_rc_antares_ancs;
+GRANT CREATE ON DATABASE antares_ancs TO r_rc_antares_ancs;
+grant r_rw_antares_ancs to antares_user_ancs_owner;
+grant r_rc_antares_ancs to antares_user_ancs_owner;
+
+## Change Owner Table 
+SELECT 
+    format(
+        'ALTER TABLE %I.%I OWNER TO antares_user_ancs_owner;', 
+        schemaname, 
+        tablename
+    ) AS alter_statement
+FROM pg_tables
+WHERE schemaname = 'antares_user_ancs_owner';
+
+
+## Change Owner Sequence
+SELECT 
+    format(
+        'ALTER SEQUENCE %I.%I OWNER TO antares_user_ancs_owner;', 
+        sequence_schema, 
+        sequence_name
+    ) AS alter_statement
+FROM information_schema.sequences
+WHERE sequence_schema = 'antares_user_ancs_owner';

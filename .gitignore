@@ -1,0 +1,45 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Database dump files
+*.sql
+!dummy_database.sql
+
+# Temporary files
+*.tmp
+*.temp
+*.log
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Backup files
+*.bak
+*.backup
+
+# SSH keys and configs
+ssh_config
+id_rsa*
+known_hosts*
+
+# PostgreSQL WAL files
+*.wal
+
+# Test artifacts
+test_output/
+coverage/
